@@ -19,6 +19,9 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from store import StoreError, SupabaseStore
 
 app = Flask(__name__)
+# Behind nginx: trust its X-Forwarded-* headers so links and cookies use https
+from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: E402
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.secret_key = os.environ.get("SECRET_KEY")
 if not app.secret_key:
     if __name__ != "__main__":
