@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="panel">
+ <div class="ptop">
+  <div>
+   <h2>{{ 'แก้ไขอะไหล่' if p else 'เพิ่มอะไหล่ใหม่' }}</h2>
+   <div class="meta">บาร์โค้ด {{ code }}{% if not p %} ยังไม่มีในรายการ กรอกข้อมูลเพื่อเพิ่ม{% endif %}</div>
+  </div>
+  <a class="btn ghost" href="{{ url_for('product', pid=p.id) if p else (url_for('count_view', cid=count) if count else url_for('index')) }}">ยกเลิก</a>
+ </div>
+ {% set v = request.form if request.method == 'POST' else (p or {}) %}
+ <form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <input type="hidden" name="code" value="{{ code }}">
+  {% if count %}<input type="hidden" name="count" value="{{ count }}">{% endif %}
+  <div class="grid">
+   <label>ชื่อสินค้า *<input name="name" required autofocus value="{{ v.name or '' }}" placeholder="เช่น กรองน้ำมันเครื่อง Toyota Vios"></label>
+   <label>รหัสอะไหล่<input name="part_no" value="{{ v.part_no or '' }}"></label>
+   <label>ยี่ห้อ<input name="brand" value="{{ v.brand or '' }}"></label>
+   <label>ชั้นวาง / ตำแหน่ง<input name="location" value="{{ v.location or '' }}" placeholder="เช่น A3"></label>
+   {% if not p %}<label>จำนวนเริ่มต้น<input name="qty" type="number" inputmode="numeric" min="0" value="{{ v.qty or 0 }}"></label>{% endif %}
+   <label>สั่งเพิ่มเมื่อเหลือไม่เกิน<input name="min_qty" type="number" inputmode="numeric" min="0" value="{{ v.min_qty if v.min_qty is not none and v.min_qty != '' else 2 }}"></label>
+  </div>
+  <div class="btns"><button class="dark">บันทึก</button></div>
+ </form>
+ {% if p %}
+ <form class="danger" method="post" action="{{ url_for('delete_product', pid=p.id) }}">
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <label><input type="checkbox" name="confirm" value="yes"> ยืนยันว่าต้องการลบอะไหล่นี้และประวัติทั้งหมด</label>
+  <button class="out">ลบอะไหล่</button>
+ </form>
+ {% endif %}
+</section>
+{% endblock %}

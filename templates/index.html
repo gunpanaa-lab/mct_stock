@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block stats %}
+<div class="stats">
+ <div><b>{{ stats['items'] }}</b><span>รายการสินค้า</span></div>
+ <div><b>{{ "{:,}".format(stats['units']) }}</b><span>จำนวนชิ้นในสต็อก</span></div>
+ <div><b>{{ stats['low'] }}</b><span>ใกล้หมด</span></div>
+ <div><b>{{ stats['out'] }}</b><span>หมดสต็อก</span></div>
+</div>
+{% endblock %}
+{% block main %}
+<div class="cols">
+ <section>
+  <div class="bar">
+   <h2>สินค้าคงคลัง</h2>
+   <div class="chips">
+    <a class="btn {{ '' if only_low else 'on' }}" href="{{ url_for('index', q=q or None) }}">ทั้งหมด</a>
+    <a class="btn {{ 'on' if only_low else '' }}" href="{{ url_for('index', q=q or None, low=1) }}">ใกล้หมด</a>
+    <a class="btn" href="{{ url_for('export_csv') }}">ดาวน์โหลด Excel (CSV)</a>
+   </div>
+  </div>
+  <form class="search" method="get">
+   <input name="q" type="search" value="{{ q }}" placeholder="ค้นหาชื่อ รหัสอะไหล่ ยี่ห้อ ชั้นวาง" aria-label="ค้นหา">
+   {% if only_low %}<input type="hidden" name="low" value="1">{% endif %}
+   <button class="ghost">ค้นหา</button>
+  </form>
+  {% if not q and not only_low and products %}<p class="meta">แสดงสินค้าที่มีการเปลี่ยนแปลงล่าสุด 50 รายการ พิมพ์ค้นหาเพื่อดูสินค้าอื่นจากทั้งหมด {{ "{:,}".format(stats['items']) }} รายการ</p>{% endif %}
+  {% if q and products | length >= 100 %}<p class="meta">แสดง 100 รายการแรก พิมพ์ให้เจาะจงขึ้นเพื่อหาสินค้า</p>{% endif %}
+  {% for p in products %}
+   <a class="row" href="{{ url_for('product', pid=p.id) }}">
+    <span><strong>{{ p.name }}</strong><small>{{ [p.part_no, p.brand, ('ชั้น ' ~ p.location) if p.location else None] | select | join(' · ') or p.barcode }}</small></span>
+    <span class="n{{ ' low' if is_low(p) }}">{{ p.qty }}</span>
+   </a>
+  {% else %}
+   <div class="empty">{{ 'ไม่พบสินค้าที่ค้นหา' if (q or only_low) else 'ยังไม่มีสินค้า สแกนบาร์โค้ดเพื่อเพิ่มอะไหล่ชิ้นแรก' }}</div>
+  {% endfor %}
+ </section>
+ <section>
+  <div class="bar"><h2>ความเคลื่อนไหวล่าสุด</h2></div>
+  <div class="log">
+  {% for h in moves %}
+   <div><span class="{{ 'plus' if h.change > 0 else 'minus' }}">{{ '+' if h.change > 0 }}{{ h.change }}</span>
+    {{ h.products.name if h.products else '(ลบแล้ว)' }}{% if h.note %} · {{ h.note }}{% endif %}<br>
+    <small>{{ h.created_at | when }} · {{ h.by_email | who }} · คงเหลือ {{ h.qty_after }}</small></div>
+  {% else %}
+   <div class="empty">ยังไม่มีรายการ</div>
+  {% endfor %}
+  </div>
+ </section>
+</div>
+{% endblock %}

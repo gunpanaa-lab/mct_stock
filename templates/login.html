@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="login">
+ <form method="post">
+  <h1>MCT สแกนสต็อก</h1>
+  <p>เข้าสู่ระบบด้วยอีเมลและรหัสผ่านที่เจ้าของร้านสร้างให้</p>
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <input name="email" type="email" autocomplete="username" placeholder="อีเมล" required value="{{ request.form.email }}">
+  <input name="password" type="password" autocomplete="current-password" placeholder="รหัสผ่าน" required>
+  <button class="dark">เข้าสู่ระบบ</button>
+  {% for m in get_flashed_messages() %}<p class="err" role="alert">{{ m }}</p>{% endfor %}
+ </form>
+</section>
+{% endblock %}

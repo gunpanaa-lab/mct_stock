@@ -38,4 +38,3 @@ python app.py
 1. Supabase → Authentication → Users → Add user → Create new user (ติ๊ก Auto Confirm User)
 2. Supabase → SQL Editor:
    `insert into public.staff (email, name) values ('อีเมล@ตัวอย่าง.com', 'ชื่อ');`
-# mct_stock

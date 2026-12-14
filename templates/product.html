@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }} · MCT สแกนสต็อก{% endblock %}
+{% block main %}
+<section class="panel">
+ <div class="ptop">
+  <div>
+   <h2>{{ p.name }}</h2>
+   <div class="meta">บาร์โค้ด {{ p.barcode }}{% if p.part_no %} · รหัส {{ p.part_no }}{% endif %}{% if p.brand %} · {{ p.brand }}{% endif %}{% if p.location %} · ชั้น {{ p.location }}{% endif %}</div>
+  </div>
+  <a class="btn ghost" href="{{ url_for('index') }}">ปิด</a>
+ </div>
+ <div class="qtyrow">
+  <div><div class="meta">คงเหลือ</div><div class="big{{ ' low' if is_low(p) }}">{{ p.qty }}</div></div>
+  <div class="meta">{{ ('สั่งเพิ่มเมื่อเหลือ ' ~ p.min_qty) if p.min_qty else 'ยังไม่ได้ตั้งจุดสั่งซื้อ' }}
+   {% if is_low(p) %}<span class="tag">{{ 'หมด' if p.qty <= 0 else 'ใกล้หมด' }}</span>{% endif %}</div>
+ </div>
+ <form method="post" action="{{ url_for('move', pid=p.id) }}">
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <div class="move">
+   <button class="ghost" type="button" aria-label="ลด" onclick="var a=this.form.amount;a.value=Math.max(1,(+a.value||1)-1)">−</button>
+   <input name="amount" type="number" inputmode="numeric" min="1" value="1" aria-label="จำนวน">
+   <button class="ghost" type="button" aria-label="เพิ่ม" onclick="var a=this.form.amount;a.value=Math.max(1,(+a.value||0)+1)">+</button>
+   <input name="note" placeholder="หมายเหตุ (ไม่บังคับ) เช่น ขาย, ผู้ขาย" aria-label="หมายเหตุ">
+  </div>
+  <div class="btns">
+   <button class="in" name="direction" value="in">รับเข้า</button>
+   <button class="out" name="direction" value="out">เบิกออก</button>
+  </div>
+ </form>
+ <div class="btns">
+  <a class="btn ghost" href="{{ url_for('edit_product', pid=p.id) }}">แก้ไขข้อมูล</a>
+  <a class="btn ghost" href="{{ url_for('index') }}#scan">สแกนชิ้นต่อไป</a>
+ </div>
+ <div class="hist">
+ {% for h in moves %}
+  <div><span><span class="{{ 'plus' if h.change > 0 else 'minus' }}">{{ '+' if h.change > 0 }}{{ h.change }}</span>{% if h.note %} · {{ h.note }}{% endif %}</span>
+   <small class="meta">{{ h.created_at | when }} · {{ h.by_email | who }}</small></div>
+ {% endfor %}
+ </div>
+</section>
+{% endblock %}

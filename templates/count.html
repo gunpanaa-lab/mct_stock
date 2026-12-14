@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ c.title }} · MCT{% endblock %}
+{% block scanurl %}{{ url_for('count_add', cid=c.id) }}?code={% endblock %}
+{% block typeaction %}{{ url_for('count_add', cid=c.id) }}{% endblock %}
+{% block scandisabled %}{% if c.status != 'open' %}disabled{% endif %}{% endblock %}
+{% block main %}
+{% set open = c.status == 'open' %}
+<section class="panel" data-count="{{ c.id }}" data-csrf="{{ csrf() }}">
+ <div class="ptop">
+  <div>
+   <h2>{{ c.title }}</h2>
+   <div class="meta">{{ c.created_at | when }} · สร้างโดย {{ c.created_by_email | who }}
+    · <span class="status {{ c.status }}">{{ 'กำลังนับ' if open else 'ปิดแล้ว' }}</span>
+    {% if c.applied_at %} · อัปเดตสต็อกแล้ว {{ c.applied_at | when }}{% endif %}</div>
+  </div>
+  <a class="btn ghost" href="{{ url_for('counts') }}">กลับ</a>
+ </div>
+ {% if open %}<p class="meta">กด สแกนบาร์โค้ด ด้านบนเพื่อเพิ่มสินค้า สแกนซ้ำจะบวกเพิ่มทีละ 1 แล้วปรับจำนวนได้ที่ปุ่ม − / +</p>{% endif %}
+
+ <div id="items">
+ {% for i in items %}
+  <div class="item" id="i{{ i.id }}" data-item="{{ i.id }}">
+   <span><strong>{{ i.name }}</strong>
+    <small>{{ [i.part_no, ('ชั้น ' ~ i.location) if i.location else None, i.barcode] | select | join(' · ') }}{% if i.system_qty is not none %} · ในระบบตอนเพิ่ม {{ i.system_qty }}{% endif %}</small></span>
+   <form class="qty" method="post" action="{{ url_for('count_item_set', cid=c.id, item_id=i.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <button class="ghost" type="button" data-step="-1" aria-label="ลด" {{ 'disabled' if not open }}>−</button>
+    <input name="counted" type="number" inputmode="numeric" min="0" value="{{ i.counted }}" aria-label="จำนวนที่นับ" {{ 'disabled' if not open }}>
+    <button class="ghost" type="button" data-step="1" aria-label="เพิ่ม" {{ 'disabled' if not open }}>+</button>
+    {% if open %}<button class="x" name="remove" value="1" aria-label="ลบออกจากรายการ" title="ลบออกจากรายการ">×</button>{% endif %}
+   </form>
+  </div>
+ {% else %}
+  <div class="empty">ยังไม่มีสินค้าในรายการ</div>
+ {% endfor %}
+ </div>
+ <div class="totals"><span>{{ items | length }} รายการ</span><span>รวม <span id="total">{{ total }}</span> ชิ้น</span></div>
+
+ <div class="actions">
+  <button class="dark" type="button" id="saveImg" {{ 'disabled' if not items }}>บันทึกเป็นรูปภาพ</button>
+  <a class="btn ghost" href="{{ url_for('count_xlsx', cid=c.id) }}">ดาวน์โหลด Excel</a>
+  <form method="post" action="{{ url_for('count_status', cid=c.id) }}" style="display:grid">
+   <input type="hidden" name="csrf" value="{{ csrf() }}">
+   {% if open %}<button class="ghost" name="action" value="close">ปิดรายการ (นับเสร็จแล้ว)</button>
+   {% elif not c.applied_at %}<button class="ghost" name="action" value="reopen">เปิดแก้ไขอีกครั้ง</button>{% endif %}
+  </form>
+ </div>
+
+ <details class="more">
+  <summary>ตัวเลือกเพิ่มเติม</summary>
+  {% if not c.applied_at %}
+  <form method="post" action="{{ url_for('count_status', cid=c.id) }}">
+   <input type="hidden" name="csrf" value="{{ csrf() }}">
+   <label><input type="checkbox" name="confirm" value="yes"> ปรับจำนวนสต็อกในระบบให้เท่ากับที่นับได้ (บันทึกในประวัติ)</label>
+   <button class="in" name="action" value="apply">อัปเดตสต็อกตามที่นับ</button>
+  </form>
+  {% endif %}
+  <form method="post" action="{{ url_for('count_status', cid=c.id) }}">
+   <input type="hidden" name="csrf" value="{{ csrf() }}">
+   <label><input type="checkbox" name="confirm" value="yes"> ยืนยันการลบรายการตรวจนับนี้</label>
+   <button class="out" name="action" value="delete">ลบรายการ</button>
+  </form>
+ </details>
+</section>
+
+<!-- Off-screen sheet used for the image -->
+<div id="sheet" aria-hidden="true">
+ <h2>{{ c.title }}</h2>
+ <div>MCT · สร้างโดย {{ c.created_by_email | who }} · {{ c.created_at | when }} · บันทึกรูป {{ now }}</div>
+ <table>
+  <thead><tr><th>#</th><th>สินค้า</th><th>รหัสอะไหล่</th><th>ชั้นวาง</th><th class="n">นับได้</th></tr></thead>
+  <tbody>
+  {% for i in items %}
+   <tr><td>{{ loop.index }}</td><td>{{ i.name }}<br><small>{{ i.barcode }}</small></td><td>{{ i.part_no or '' }}</td><td>{{ i.location or '' }}</td><td class="n" data-sheet="{{ i.id }}">{{ i.counted }}</td></tr>
+  {% endfor %}
+  </tbody>
+ </table>
+ <div class="foot">{{ items | length }} รายการ · รวม <span id="sheetTotal">{{ total }}</span> ชิ้น</div>
+</div>
+<script src="{{ url_for('static', filename='html-to-image.js') }}"></script>
+<script src="{{ url_for('static', filename='count.js') }}"></script>
+{% endblock %}

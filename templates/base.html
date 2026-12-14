@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c8281e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>{% block title %}MCT สแกนสต็อก{% endblock %}</title>
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-scan-url="{% block scanurl %}{{ url_for('find') }}?code={% endblock %}">
+{% block body %}
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1><a href="{{ url_for('index') }}">MCT สแกนสต็อก</a></h1>
+    <nav class="nav"><a href="{{ url_for('index') }}" {% if request.endpoint in ('index','product','edit_product','new_product') %}class="on"{% endif %}>สต็อก</a><a href="{{ url_for('counts') }}" {% if request.endpoint and request.endpoint.startswith('count') %}class="on"{% endif %}>ตรวจนับสต็อก</a></nav>
+   </div>
+   <form class="who" method="post" action="{{ url_for('logout') }}">
+    {{ session.auth.email }}<br>
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <button>ออกจากระบบ</button>
+   </form>
+  </div>
+  {% block stats %}{% endblock %}
+  <div class="scanbar">
+   <button class="btn scan" type="button" data-scan {% block scandisabled %}{% endblock %}>
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
+    สแกนบาร์โค้ด
+   </button>
+   <form class="type" method="get" action="{% block typeaction %}{{ url_for('find') }}{% endblock %}">
+    <input name="code" autocomplete="off" placeholder="หรือพิมพ์บาร์โค้ด / รหัสอะไหล่" aria-label="บาร์โค้ด">
+    <button>ค้นหา</button>
+   </form>
+  </div>
+  {% for m in get_flashed_messages() %}<div class="flash" role="status">{{ m }}</div>{% endfor %}
+ </div>
+</header>
+<main class="wrap">{% block main %}{% endblock %}</main>
+
+<div id="cam" hidden>
+ <div id="reader"></div>
+ <div class="camfoot">
+  <label class="photo">ถ่ายรูปแทน<input type="file" accept="image/*" capture="environment" id="photo"></label>
+  <span id="camMsg"></span>
+  <button type="button" id="camClose">ปิด</button>
+ </div>
+</div>
+<script src="{{ url_for('static', filename='html5-qrcode.min.js') }}"></script>
+<script src="{{ url_for('static', filename='scan.js') }}"></script>
+{% endblock %}
+</body>
+</html>
