@@ -12,6 +12,7 @@ The model file (88 MB) is downloaded on first use to MODEL_DIR (default
 import hashlib
 import io
 import os
+import ssl
 import sys
 import threading
 import urllib.request
@@ -43,7 +44,12 @@ def download(path: str = MODEL_PATH) -> str:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".part"
     digest = hashlib.sha256()
-    with urllib.request.urlopen(MODEL_URL, timeout=60) as res, open(tmp, "wb") as out:
+    try:  # python.org Python on Mac has no certificates of its own; use certifi's
+        import certifi
+        ctx = ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        ctx = None
+    with urllib.request.urlopen(MODEL_URL, timeout=60, context=ctx) as res, open(tmp, "wb") as out:
         while chunk := res.read(1 << 20):
             digest.update(chunk)
             out.write(chunk)
