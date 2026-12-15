@@ -30,10 +30,21 @@
   </div>
   {% block stats %}{% endblock %}
   <div class="scanbar">
-   <button class="btn scan" type="button" data-scan {% block scandisabled %}{% endblock %}>
-    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
-    สแกนบาร์โค้ด
-   </button>
+   <div class="scanbtns">
+    <button class="btn scan" type="button" data-scan {% block scandisabled %}{% endblock %}>
+     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
+     สแกนบาร์โค้ด
+    </button>
+    <form class="photosearch" method="post" action="{{ url_for('photo_search') }}" enctype="multipart/form-data" data-photo-form>
+     <input type="hidden" name="csrf" value="{{ csrf() }}">
+     {% block photocount %}{% endblock %}
+     <label class="btn scan alt{% block photodisabled %}{% endblock %}">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      ค้นด้วยรูป
+      <input type="file" name="photo" accept="image/*" capture="environment" hidden>
+     </label>
+    </form>
+   </div>
    <form class="type" method="get" action="{% block typeaction %}{{ url_for('find') }}{% endblock %}">
     <input name="code" autocomplete="off" placeholder="หรือพิมพ์บาร์โค้ด / รหัสอะไหล่" aria-label="บาร์โค้ด">
     <button>ค้นหา</button>
@@ -54,6 +65,7 @@
 </div>
 <script src="{{ url_for('static', filename='html5-qrcode.min.js') }}"></script>
 <script src="{{ url_for('static', filename='scan.js') }}"></script>
+<script src="{{ url_for('static', filename='photo.js') }}"></script>
 {% endblock %}
 </body>
 </html>

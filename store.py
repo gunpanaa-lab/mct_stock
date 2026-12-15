@@ -5,12 +5,16 @@ database's own rules decide what they may see and change.
 """
 import os
 import time
+import uuid
 
 from supabase import ClientOptions, create_client
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://hvueuixrsqbxofmbhybf.supabase.co")
 # The publishable key is meant to be public: access is enforced by database rules.
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "sb_publishable_tO6Lh0zQeCvVGhL_arXGDg_p0elVWIA")
+
+
+PHOTO_BUCKET = "product-photos"
 
 
 class StoreError(Exception):
@@ -143,7 +147,11 @@ class SupabaseStore:
 
     def delete(self, token: str, pid: str) -> None:
         try:
+            paths = [r["path"] for r in self._db(token).table("product_photos")
+                     .select("path").eq("product_id", pid).execute().data]
             self._db(token).table("products").delete().eq("id", pid).execute()
+            if paths:
+                self._bucket(token).remove(paths)
         except Exception as err:
             raise _friendly(err) from err
 
@@ -225,3 +233,65 @@ class SupabaseStore:
             return int(self._db(token).rpc("apply_count", {"p_count": cid}).execute().data)
         except Exception as err:
             raise _friendly(err) from err
+
+    # ---------- product photos (recognition) ----------
+    def _bucket(self, token: str):
+        c = create_client(SUPABASE_URL, SUPABASE_KEY, ClientOptions(
+            auto_refresh_token=False, persist_session=False,
+            headers={"Authorization": f"Bearer {token}"}))
+        return c.storage.from_(PHOTO_BUCKET)
+
+    def _sign(self, token: str, rows: list[dict]) -> list[dict]:
+        """Add a temporary link (url) to each row's photo; the bucket is private."""
+        paths = [r["path"] for r in rows if r.get("path")]
+        if paths:
+            try:
+                urls = {u["path"]: u["signedUrl"] for u in self._bucket(token).create_signed_urls(paths, 3600)}
+            except Exception:
+                urls = {}
+            for r in rows:
+                r["url"] = urls.get(r.get("path"))
+        return rows
+
+    def add_photo(self, token: str, pid: str, jpeg: bytes, embedding: list[float], source: str = "teach") -> None:
+        path = f"{pid}/{uuid.uuid4().hex}.jpg"
+        bucket = self._bucket(token)
+        try:
+            bucket.upload(path, jpeg, {"content-type": "image/jpeg"})
+        except Exception as err:
+            raise StoreError("อัปโหลดรูปไม่สำเร็จ ลองใหม่อีกครั้ง") from err
+        try:
+            self._db(token).table("product_photos").insert({
+                "product_id": pid, "path": path, "source": source,
+                "embedding": "[" + ",".join(map(str, embedding)) + "]",
+            }).execute()
+        except Exception as err:
+            try:
+                bucket.remove([path])
+            except Exception:
+                pass
+            raise _friendly(err) from err
+
+    def photos(self, token: str, pid: str) -> list[dict]:
+        rows = (self._db(token).table("product_photos").select("id,path,source,by_email,created_at")
+                .eq("product_id", pid).order("created_at", desc=True).execute().data)
+        return self._sign(token, rows)
+
+    def delete_photo(self, token: str, pid: str, photo_id: int) -> None:
+        try:
+            rows = (self._db(token).table("product_photos").delete()
+                    .eq("id", photo_id).eq("product_id", pid).execute().data)
+            if rows:
+                self._bucket(token).remove([rows[0]["path"]])
+        except Exception as err:
+            raise _friendly(err) from err
+
+    def match_photo(self, token: str, embedding: list[float], limit: int = 5) -> list[dict]:
+        rows = self._db(token).rpc("match_photo", {
+            "p_embedding": "[" + ",".join(map(str, embedding)) + "]", "p_limit": limit,
+        }).execute().data
+        return self._sign(token, rows)
+
+    def photo_count(self, token: str) -> int:
+        res = self._db(token).table("product_photos").select("id", count="exact").limit(1).execute()
+        return res.count or 0

@@ -3,6 +3,8 @@
 Run locally:   python app.py          (then open http://localhost:5050)
 Run on a host: gunicorn app:app
 """
+import base64
+import binascii
 import csv
 import io
 import os
@@ -16,6 +18,7 @@ from flask import (Flask, Response, abort, flash, jsonify, redirect,
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
+import vision
 from store import StoreError, SupabaseStore
 
 app = Flask(__name__)
@@ -32,6 +35,7 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "1") == "1",
     PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+    MAX_CONTENT_LENGTH=40 * 1024 * 1024,  # several phone photos at once
 )
 store = SupabaseStore()
 BANGKOK = timezone(timedelta(hours=7))
@@ -163,7 +167,8 @@ def product(token, pid):
     if not p:
         flash("ไม่พบสินค้านี้")
         return redirect(url_for("index"))
-    return render_template("product.html", p=p, moves=store.moves(token, pid, 10))
+    return render_template("product.html", p=p, moves=store.moves(token, pid, 10),
+                           photos=store.photos(token, pid))
 
 
 @app.post("/p/<pid>/move")
@@ -249,6 +254,96 @@ def delete_product(token, pid):
     except StoreError as err:
         flash(str(err))
     return redirect(url_for("index"))
+
+
+# ---------- recognise products from photos ----------
+MAX_TEACH_PHOTOS = 10
+
+
+def teach(token, pid, data: bytes, source="teach") -> None:
+    img = vision.open_photo(data)
+    store.add_photo(token, pid, vision.jpeg(img), vision.embed(img), source)
+
+
+@app.post("/p/<pid>/photos")
+@login_required
+def add_photos(token, pid):
+    files = [f for f in request.files.getlist("photos") if f and f.filename][:MAX_TEACH_PHOTOS]
+    added = 0
+    for f in files:
+        try:
+            teach(token, pid, f.read())
+            added += 1
+        except (vision.PhotoError, StoreError) as err:
+            flash(str(err))
+    if added:
+        flash(f"เพิ่มรูปแล้ว {added} รูป ระบบจำสินค้านี้จากรูปได้แล้ว")
+    elif not files:
+        flash("ยังไม่ได้เลือกรูป")
+    return redirect(url_for("product", pid=pid, _anchor="photos"))
+
+
+@app.post("/p/<pid>/photos/<int:photo_id>/delete")
+@login_required
+def delete_photo(token, pid, photo_id):
+    try:
+        store.delete_photo(token, pid, photo_id)
+        flash("ลบรูปแล้ว")
+    except StoreError as err:
+        flash(str(err))
+    return redirect(url_for("product", pid=pid, _anchor="photos"))
+
+
+def match_label(similarity: float) -> str:
+    if similarity >= 0.80:
+        return "ตรงมาก"
+    if similarity >= 0.65:
+        return "ใกล้เคียง"
+    return "ไม่แน่ใจ"
+
+
+app.jinja_env.globals["match_label"] = match_label
+
+
+@app.post("/photo-search")
+@login_required
+def photo_search(token):
+    cid = request.form.get("count", "")
+    back = url_for("count_view", cid=cid) if cid else url_for("index")
+    f = request.files.get("photo")
+    if not f or not f.filename:
+        flash("ยังไม่ได้ถ่ายรูป")
+        return redirect(back)
+    try:
+        img = vision.open_photo(f.read())
+        matches = store.match_photo(token, vision.embed(img), 5)
+    except vision.PhotoError as err:
+        flash(str(err))
+        return redirect(back)
+    if not matches:
+        flash("ยังไม่มีรูปสินค้าในระบบ เปิดหน้าสินค้าแล้วกด ถ่ายรูปสอนระบบ ก่อน")
+        return redirect(back)
+    shot = base64.b64encode(vision.jpeg(img, 75)).decode()
+    return render_template("photo_results.html", matches=matches, shot=shot, count=cid, back=back)
+
+
+@app.post("/photo-search/pick")
+@login_required
+def photo_pick(token):
+    pid = request.form.get("pid", "")
+    cid = request.form.get("count", "")
+    p = store.product(token, pid)
+    if not p:
+        flash("ไม่พบสินค้านี้")
+        return redirect(url_for("index"))
+    if request.form.get("learn") == "1":  # keep the photo so the next search is better
+        try:
+            teach(token, pid, base64.b64decode(request.form.get("shot", ""), validate=True), "search")
+        except (binascii.Error, vision.PhotoError, StoreError):
+            pass
+    if cid:
+        return redirect(url_for("count_add", cid=cid, code=p["barcode"]))
+    return redirect(url_for("product", pid=pid))
 
 
 # ---------- stock-count checklists ----------

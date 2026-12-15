@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}ผลค้นด้วยรูป · MCT{% endblock %}
+{% block photocount %}{% if count %}<input type="hidden" name="count" value="{{ count }}">{% endif %}{% endblock %}
+{% block main %}
+<section class="panel">
+ <div class="ptop">
+  <div>
+   <h2>ใช่สินค้าชิ้นไหน?</h2>
+   <div class="meta">แตะสินค้าที่ตรงกับรูป ถ้าไม่มีในรายการ ให้สแกนบาร์โค้ดหรือพิมพ์ค้นหาแทน</div>
+  </div>
+  <a class="btn ghost" href="{{ back }}">ปิด</a>
+ </div>
+ <img class="shot" src="data:image/jpeg;base64,{{ shot }}" alt="รูปที่ถ่าย">
+ <form method="post" action="{{ url_for('photo_pick') }}">
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <input type="hidden" name="count" value="{{ count }}">
+  <input type="hidden" name="shot" value="{{ shot }}">
+  {% for m in matches %}
+   <button class="row match" name="pid" value="{{ m.id }}">
+    {% if m.url %}<img src="{{ m.url }}" alt="" loading="lazy">{% else %}<span class="noimg">รูป</span>{% endif %}
+    <span><strong>{{ m.name }}</strong><small>{{ [m.barcode, m.part_no, ('ชั้น ' ~ m.location) if m.location else None] | select | join(' · ') }}</small></span>
+    <span class="score {{ 'good' if m.similarity >= 0.80 else ('mid' if m.similarity >= 0.65 else 'weak') }}">{{ match_label(m.similarity) }}<small>{{ [m.similarity * 100, 0] | max | round | int }}%</small></span>
+   </button>
+  {% endfor %}
+  <label class="learn"><input type="checkbox" name="learn" value="1" checked> จำรูปนี้ไว้กับสินค้าที่เลือก (ครั้งต่อไปจะแม่นขึ้น)</label>
+ </form>
+</section>
+{% endblock %}

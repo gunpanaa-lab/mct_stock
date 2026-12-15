@@ -31,6 +31,26 @@
   <a class="btn ghost" href="{{ url_for('edit_product', pid=p.id) }}">แก้ไขข้อมูล</a>
   <a class="btn ghost" href="{{ url_for('index') }}#scan">สแกนชิ้นต่อไป</a>
  </div>
+ <div class="photos" id="photos">
+  <h3>รูปสินค้า ({{ photos | length }})</h3>
+  <p class="meta">{% if photos %}ระบบใช้รูปเหล่านี้จำสินค้า เมื่อกด ค้นด้วยรูป{% else %}ยังไม่มีรูป ถ่าย 3–5 รูปจากหลายมุม ให้ชิ้นงานอยู่กลางภาพและเต็มกรอบ แล้วระบบจะจำสินค้านี้ได้จากรูป{% endif %}</p>
+  {% if photos %}
+  <div class="thumbs">
+  {% for ph in photos %}
+   <form method="post" action="{{ url_for('delete_photo', pid=p.id, photo_id=ph.id) }}" class="thumb">
+    {% if ph.url %}<img src="{{ ph.url }}" alt="รูปที่ {{ loop.index }}" loading="lazy">{% else %}<span class="noimg">รูป</span>{% endif %}
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <button class="x" aria-label="ลบรูปที่ {{ loop.index }}" onclick="return confirm('ลบรูปนี้?')">×</button>
+   </form>
+  {% endfor %}
+  </div>
+  {% endif %}
+  <form method="post" action="{{ url_for('add_photos', pid=p.id) }}" enctype="multipart/form-data" data-photo-form class="btns">
+   <input type="hidden" name="csrf" value="{{ csrf() }}">
+   <label class="btn dark">ถ่ายรูปสอนระบบ<input type="file" name="photos" accept="image/*" capture="environment" hidden></label>
+   <label class="btn ghost">เลือกจากคลังรูป<input type="file" name="photos" accept="image/*" multiple hidden></label>
+  </form>
+ </div>
  <div class="hist">
  {% for h in moves %}
   <div><span><span class="{{ 'plus' if h.change > 0 else 'minus' }}">{{ '+' if h.change > 0 }}{{ h.change }}</span>{% if h.note %} · {{ h.note }}{% endif %}</span>
