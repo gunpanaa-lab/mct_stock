@@ -327,6 +327,24 @@ def photo_search(token):
     return render_template("photo_results.html", matches=matches, shot=shot, count=cid, back=back)
 
 
+@app.post("/photo-search/live")
+@login_required
+def photo_live(token):
+    """One frame from the live camera: return the closest products as JSON."""
+    f = request.files.get("frame")
+    if not f:
+        return jsonify(ok=False, error="no frame"), 400
+    try:
+        img = vision.open_photo(f.read(), 448)
+        rows = store.match_photo(token, vision.embed(img), 3, sign=False)
+    except vision.PhotoError as err:
+        return jsonify(ok=False, error=str(err)), 400
+    return jsonify(ok=True, matches=[{
+        "id": r["id"], "name": r["name"], "barcode": r["barcode"], "location": r.get("location"),
+        "similarity": round(r["similarity"], 3), "label": match_label(r["similarity"]),
+    } for r in rows])
+
+
 @app.post("/photo-search/pick")
 @login_required
 def photo_pick(token):

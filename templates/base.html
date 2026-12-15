@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body data-scan-url="{% block scanurl %}{{ url_for('find') }}?code={% endblock %}">
+<body data-live-url="{{ url_for('photo_live') }}" data-scan-url="{% block scanurl %}{{ url_for('find') }}?code={% endblock %}">
 {% block body %}
 <header>
  <div class="wrap">
@@ -38,11 +38,11 @@
     <form class="photosearch" method="post" action="{{ url_for('photo_search') }}" enctype="multipart/form-data" data-photo-form>
      <input type="hidden" name="csrf" value="{{ csrf() }}">
      {% block photocount %}{% endblock %}
-     <label class="btn scan alt{% block photodisabled %}{% endblock %}">
+     <button type="button" class="btn scan alt{% block photodisabled %}{% endblock %}" data-live>
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
       ค้นด้วยรูป
-      <input type="file" name="photo" accept="image/*" capture="environment" hidden>
-     </label>
+     </button>
+     <input type="file" name="photo" accept="image/*" capture="environment" id="photoFile" hidden>
     </form>
    </div>
    <form class="type" method="get" action="{% block typeaction %}{{ url_for('find') }}{% endblock %}">
@@ -63,9 +63,27 @@
   <button type="button" id="camClose">ปิด</button>
  </div>
 </div>
+<div id="live" hidden>
+ <div class="livecam"><video id="liveVideo" playsinline muted autoplay></video><div class="liveframe"></div></div>
+ <div class="livefoot">
+  <div id="liveMsg" role="status">เล็งกล้องไปที่สินค้า ให้ชิ้นงานอยู่ในกรอบ</div>
+  <form id="livePick" method="post" action="{{ url_for('photo_pick') }}">
+   <input type="hidden" name="csrf" value="{{ csrf() }}">
+   <input type="hidden" name="count" value="{% block livecount %}{% endblock %}">
+   <input type="hidden" name="shot">
+   <div id="liveList"></div>
+   <label class="learn"><input type="checkbox" name="learn" value="1" checked> จำรูปนี้ไว้กับสินค้าที่เลือก</label>
+  </form>
+  <div class="livebtns">
+   <label class="btn ghost" for="photoFile">ถ่ายรูปแทน</label>
+   <button type="button" class="dark" id="liveClose">ปิด</button>
+  </div>
+ </div>
+</div>
 <script src="{{ url_for('static', filename='html5-qrcode.min.js') }}"></script>
 <script src="{{ url_for('static', filename='scan.js') }}"></script>
 <script src="{{ url_for('static', filename='photo.js') }}"></script>
+<script src="{{ url_for('static', filename='live.js') }}"></script>
 {% endblock %}
 </body>
 </html>

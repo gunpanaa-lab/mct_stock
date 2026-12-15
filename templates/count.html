@@ -4,6 +4,7 @@
 {% block typeaction %}{{ url_for('count_add', cid=c.id) }}{% endblock %}
 {% block scandisabled %}{% if c.status != 'open' %}disabled{% endif %}{% endblock %}
 {% block photocount %}<input type="hidden" name="count" value="{{ c.id }}">{% endblock %}
+{% block livecount %}{{ c.id }}{% endblock %}
 {% block photodisabled %}{% if c.status != 'open' %} off{% endif %}{% endblock %}
 {% block main %}
 {% set open = c.status == 'open' %}

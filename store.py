@@ -286,11 +286,11 @@ class SupabaseStore:
         except Exception as err:
             raise _friendly(err) from err
 
-    def match_photo(self, token: str, embedding: list[float], limit: int = 5) -> list[dict]:
+    def match_photo(self, token: str, embedding: list[float], limit: int = 5, sign: bool = True) -> list[dict]:
         rows = self._db(token).rpc("match_photo", {
             "p_embedding": "[" + ",".join(map(str, embedding)) + "]", "p_limit": limit,
         }).execute().data
-        return self._sign(token, rows)
+        return self._sign(token, rows) if sign else rows
 
     def photo_count(self, token: str) -> int:
         res = self._db(token).table("product_photos").select("id", count="exact").limit(1).execute()
