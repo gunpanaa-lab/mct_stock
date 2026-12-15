@@ -7,11 +7,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>{% block title %}MCT สแกนสต็อก{% endblock %}</title>
-<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-<link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+<link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+<link rel="icon" href="{{ asset('icon.svg') }}" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ asset('style.css') }}">
 </head>
 <body data-live-url="{{ url_for('photo_live') }}" data-scan-url="{% block scanurl %}{{ url_for('find') }}?code={% endblock %}">
 {% block body %}
@@ -80,10 +80,10 @@
   </div>
  </div>
 </div>
-<script src="{{ url_for('static', filename='html5-qrcode.min.js') }}"></script>
-<script src="{{ url_for('static', filename='scan.js') }}"></script>
-<script src="{{ url_for('static', filename='photo.js') }}"></script>
-<script src="{{ url_for('static', filename='live.js') }}"></script>
+<script src="{{ asset('html5-qrcode.min.js') }}"></script>
+<script src="{{ asset('scan.js') }}"></script>
+<script src="{{ asset('photo.js') }}"></script>
+<script src="{{ asset('live.js') }}"></script>
 {% endblock %}
 </body>
 </html>

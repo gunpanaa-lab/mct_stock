@@ -65,6 +65,18 @@ def is_low(p: dict) -> bool:
 app.jinja_env.globals["is_low"] = is_low
 
 
+def asset(filename: str) -> str:
+    """Static file link that changes when the file changes, so phones never keep an old copy."""
+    try:
+        v = int(os.path.getmtime(os.path.join(app.static_folder, filename)))
+    except OSError:
+        v = 0
+    return url_for("static", filename=filename, v=v)
+
+
+app.jinja_env.globals["asset"] = asset
+
+
 def to_int(value, default=0, minimum=0) -> int:
     try:
         return max(minimum, int(float(value)))

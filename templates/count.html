@@ -80,6 +80,6 @@
  </table>
  <div class="foot">{{ items | length }} รายการ · รวม <span id="sheetTotal">{{ total }}</span> ชิ้น</div>
 </div>
-<script src="{{ url_for('static', filename='html-to-image.js') }}"></script>
-<script src="{{ url_for('static', filename='count.js') }}"></script>
+<script src="{{ asset('html-to-image.js') }}"></script>
+<script src="{{ asset('count.js') }}"></script>
 {% endblock %}
