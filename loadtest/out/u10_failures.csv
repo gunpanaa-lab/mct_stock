@@ -1,4 +1,1 @@
 Method,Name,Error,Occurrences,First Seen,Last Seen
-GET,/?q=[search],CatchResponseError('HTTP 0'),63,2026-12-17T05:14:47Z,2026-12-17T05:16:43Z
-GET,/counts,CatchResponseError('HTTP 0'),12,2026-12-17T05:15:00Z,2026-12-17T05:16:32Z
-GET,/,CatchResponseError('HTTP 0'),42,2026-12-17T05:14:52Z,2026-12-17T05:16:43Z
