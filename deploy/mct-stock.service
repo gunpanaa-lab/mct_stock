@@ -10,7 +10,7 @@ User=mct
 Group=mct
 WorkingDirectory=/opt/mct_stock
 EnvironmentFile=/etc/mct-stock.env
-ExecStart=/opt/mct_stock/.venv/bin/gunicorn app:app --workers 2 --timeout 120 --bind 127.0.0.1:8000
+ExecStart=/opt/mct_stock/.venv/bin/gunicorn app:app --workers 2 --threads 8 --timeout 120 --bind 127.0.0.1:8000
 Restart=always
 RestartSec=3
 
