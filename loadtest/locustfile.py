@@ -59,6 +59,16 @@ def harvest(html: str) -> None:
 
 @events.test_start.add_listener
 def login_once(environment, **_):
+    try:
+        _login(environment)
+    except (Exception, SystemExit) as err:  # wrong address, server down, bad password: stop, don't fire 100 users at nothing
+        print(f"\nSTOPPING: {err}\n")
+        environment.runner.quit()
+
+
+def _login(environment):
+    if "your-domain" in (environment.host or "").lower():
+        raise SystemExit("Replace YOUR-DOMAIN with the real address, e.g. https://mct.duckdns.org")
     if not EMAIL or not PASSWORD:
         raise SystemExit("Set MCT_EMAIL and MCT_PASSWORD (a staff login) before running.")
     host = environment.host.rstrip("/")
@@ -69,6 +79,9 @@ def login_once(environment, **_):
         raise SystemExit(f"Could not open {host}/login (HTTP {page.status_code}).")
     r = s.post(host + "/login", data={"csrf": token.group(1), "email": EMAIL, "password": PASSWORD},
                timeout=30, allow_redirects=False)
+    if r.status_code == 400 and host.startswith("http://"):
+        raise SystemExit("The app only sends its login cookie over https. For the copy on the Mac, "
+                         "start it with COOKIE_SECURE=0, or test the https address.")
     if r.status_code != 302:
         raise SystemExit(f"Login failed (HTTP {r.status_code}). Check MCT_EMAIL / MCT_PASSWORD.")
     # Collect real products and lists to use in the test.
@@ -86,7 +99,10 @@ class LoggedIn(HttpUser):
     abstract = True
 
     def on_start(self):
-        self.client.cookies.update(shared["cookies"] or {})
+        if not shared["cookies"]:
+            self.environment.runner.quit()
+            return
+        self.client.cookies.update(shared["cookies"])
 
     def get(self, path, name=None):
         with self.client.get(path, name=name or path, catch_response=True) as r:
