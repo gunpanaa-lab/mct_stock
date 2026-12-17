@@ -82,6 +82,9 @@ def _login(environment):
     if r.status_code == 400 and host.startswith("http://"):
         raise SystemExit("The app only sends its login cookie over https. For the copy on the Mac, "
                          "start it with COOKIE_SECURE=0, or test the https address.")
+    if r.status_code in (301, 307, 308):
+        raise SystemExit("The server redirects this address (usually http -> https). "
+                         f"Use --host {r.headers.get('Location', '').split('/login')[0] or 'https://...'}")
     if r.status_code != 302:
         raise SystemExit(f"Login failed (HTTP {r.status_code}). Check MCT_EMAIL / MCT_PASSWORD.")
     # Collect real products and lists to use in the test.
