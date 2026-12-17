@@ -81,6 +81,10 @@ main{padding:20px 0 60px}
 #reader video{width:100%!important;height:100%!important;object-fit:cover}
 .camfoot{padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:space-between;align-items:center;color:#fff}
 .camfoot button{background:#fff;color:#16171a}
+.camtools{display:flex;gap:12px;align-items:center;padding:10px 16px 0}
+#camZoom{flex:1;accent-color:#fff;min-height:44px}
+#camTorch{background:rgba(255,255,255,.18);color:#fff;margin-left:auto}
+#camTorch.on{background:#ffd43b;color:#16171a}
 #photo{position:absolute;width:1px;height:1px;opacity:0}
 .photo{display:inline-flex;align-items:center;background:rgba(255,255,255,.18);color:#fff;border-radius:10px;padding:0 14px;min-height:44px;font-weight:600;cursor:pointer}
 .nav{display:flex;gap:6px;margin-top:8px}
