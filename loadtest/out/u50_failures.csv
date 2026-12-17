@@ -1,0 +1,4 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,/?q=[search],CatchResponseError('HTTP 0'),273,2026-12-17T05:18:45Z,2026-12-17T05:20:45Z
+GET,/counts,CatchResponseError('HTTP 0'),53,2026-12-17T05:18:46Z,2026-12-17T05:20:44Z
+GET,/,CatchResponseError('HTTP 0'),190,2026-12-17T05:18:46Z,2026-12-17T05:20:43Z
