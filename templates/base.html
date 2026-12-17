@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('style.css') }}">
 </head>
-<body data-live-url="{{ url_for('photo_live') }}" data-scan-url="{% block scanurl %}{{ url_for('find') }}?code={% endblock %}">
+<body data-qr-lib="{{ asset('html5-qrcode.min.js') }}" data-live-url="{{ url_for('photo_live') }}" data-scan-url="{% block scanurl %}{{ url_for('find') }}?code={% endblock %}">
 {% block body %}
 <header>
  <div class="wrap">
@@ -57,6 +57,10 @@
 
 <div id="cam" hidden>
  <div id="reader"></div>
+ <div class="camtools">
+  <input type="range" id="camZoom" aria-label="ซูม" hidden>
+  <button type="button" id="camTorch" hidden>ไฟฉาย</button>
+ </div>
  <div class="camfoot">
   <label class="photo">ถ่ายรูปแทน<input type="file" accept="image/*" capture="environment" id="photo"></label>
   <span id="camMsg"></span>
@@ -80,7 +84,6 @@
   </div>
  </div>
 </div>
-<script src="{{ asset('html5-qrcode.min.js') }}"></script>
 <script src="{{ asset('scan.js') }}"></script>
 <script src="{{ asset('photo.js') }}"></script>
 <script src="{{ asset('live.js') }}"></script>
