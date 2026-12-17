@@ -12,6 +12,7 @@ It asks for your staff email and password (the same as the app login).
 """
 import argparse
 import csv
+import datetime
 import getpass
 import sys
 
@@ -47,7 +48,10 @@ def read_parts(path: str, sheet: str):
     parts, skipped = {}, []
     for line, r in enumerate(rows, start=2):
         barcode, name = as_text(r[bi]), as_text(r[ni])
-        if not barcode or not name:
+        if isinstance(r[bi], (datetime.date, datetime.datetime)):
+            # Excel turned a code like 3220-6-4 into a date: the real barcode is lost
+            skipped.append((line, barcode, name, "Excel แปลงบาร์โค้ดเป็นวันที่ ตรวจในไฟล์"))
+        elif not barcode or not name:
             skipped.append((line, barcode, name, "ไม่มีบาร์โค้ดหรือชื่อ"))
         elif barcode in parts:
             skipped.append((line, barcode, name, f"บาร์โค้ดซ้ำ (ใช้ชื่อแรก: {parts[barcode]})"))
