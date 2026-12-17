@@ -7,6 +7,7 @@ import os
 import time
 import uuid
 
+import httpx
 from supabase import ClientOptions, create_client
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://hvueuixrsqbxofmbhybf.supabase.co")
@@ -15,6 +16,9 @@ SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "sb_publishable_tO6Lh0zQeCvVGhL_ar
 
 
 PHOTO_BUCKET = "product-photos"
+# One connection pool for the whole process: a fresh client per call meant a new
+# TLS handshake to Supabase on every query. Tokens go in per-request headers, so sharing is safe.
+_http = httpx.Client(timeout=120, follow_redirects=True)
 
 
 class StoreError(Exception):
@@ -40,7 +44,7 @@ def _client():
     return create_client(
         SUPABASE_URL,
         SUPABASE_KEY,
-        ClientOptions(auto_refresh_token=False, persist_session=False),
+        ClientOptions(auto_refresh_token=False, persist_session=False, httpx_client=_http),
     )
 
 
@@ -237,7 +241,7 @@ class SupabaseStore:
     # ---------- product photos (recognition) ----------
     def _bucket(self, token: str):
         c = create_client(SUPABASE_URL, SUPABASE_KEY, ClientOptions(
-            auto_refresh_token=False, persist_session=False,
+            auto_refresh_token=False, persist_session=False, httpx_client=_http,
             headers={"Authorization": f"Bearer {token}"}))
         return c.storage.from_(PHOTO_BUCKET)
 

@@ -10,6 +10,7 @@ import io
 import os
 import secrets
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
@@ -63,6 +64,13 @@ def is_low(p: dict) -> bool:
 
 
 app.jinja_env.globals["is_low"] = is_low
+
+_pool = ThreadPoolExecutor(16)
+
+
+def together(*calls):
+    """Run independent database calls at the same time; each one waits on the network."""
+    return [f.result() for f in [_pool.submit(c) for c in calls]]
 
 
 def asset(filename: str) -> str:
@@ -148,15 +156,16 @@ def index(token):
     q = request.args.get("q", "").strip()
     only_low = request.args.get("low") == "1"
     if q:
-        shown = store.search(token, q)
+        listing = lambda: store.search(token, q)  # noqa: E731
     elif only_low:
-        shown = store.low(token)
+        listing = lambda: store.low(token)  # noqa: E731
     else:
-        shown = store.recent(token)
+        listing = lambda: store.recent(token)  # noqa: E731
+    shown, stats, moves = together(listing, lambda: store.stats(token), lambda: store.moves(token))
     if q and only_low:
         shown = [p for p in shown if is_low(p)]
-    return render_template("index.html", products=shown, stats=store.stats(token), q=q,
-                           only_low=only_low, moves=store.moves(token))
+    return render_template("index.html", products=shown, stats=stats, q=q,
+                           only_low=only_low, moves=moves)
 
 
 @app.get("/find")
@@ -175,12 +184,12 @@ def find(token):
 @app.get("/p/<pid>")
 @login_required
 def product(token, pid):
-    p = store.product(token, pid)
+    p, moves, photos = together(lambda: store.product(token, pid), lambda: store.moves(token, pid, 10),
+                                lambda: store.photos(token, pid))
     if not p:
         flash("ไม่พบสินค้านี้")
         return redirect(url_for("index"))
-    return render_template("product.html", p=p, moves=store.moves(token, pid, 10),
-                           photos=store.photos(token, pid))
+    return render_template("product.html", p=p, moves=moves, photos=photos)
 
 
 @app.post("/p/<pid>/move")
@@ -405,10 +414,10 @@ def load_count(token, cid):
 @app.get("/counts/<cid>")
 @login_required
 def count_view(token, cid):
-    c = load_count(token, cid)
+    c, items = together(lambda: store.count(token, cid), lambda: store.count_items(token, cid))
     if not c:
+        flash("ไม่พบรายการตรวจนับนี้")
         return redirect(url_for("counts"))
-    items = store.count_items(token, cid)
     return render_template("count.html", c=c, items=items,
                            total=sum(i["counted"] for i in items),
                            now=thai_date(datetime.now(BANGKOK)) + datetime.now(BANGKOK).strftime(" %H:%M"))
